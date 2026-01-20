@@ -1,0 +1,35 @@
+{
+  "properties": {
+    "connectionParameters": {
+      "api_key": {
+        "type": "securestring",
+        "uiDefinition": {
+          "displayName": "API Key",
+          "description": "Enter your Elasticsearch API Key (without 'ApiKey' prefix)",
+          "tooltip": "Generate an API key from Kibana: Stack Management > Security > API Keys",
+          "constraints": {
+            "tabIndex": 2,
+            "clearText": false,
+            "required": "true"
+          }
+        }
+      },
+      "elasticsearch_endpoint": {
+        "type": "string",
+        "uiDefinition": {
+          "displayName": "Elasticsearch Endpoint",
+          "description": "Your Elastic Cloud endpoint (e.g., https://your-deployment.es.cloud:443)",
+          "tooltip": "Find this in your Elastic Cloud console under 'Cloud ID' or 'Elasticsearch endpoint'",
+          "constraints": {
+            "tabIndex": 1,
+            "required": "true"
+          }
+        }
+      }
+    },
+    "iconBrandColor": "#005571",
+    "capabilities": [],
+    "publisher": "Your Organization",
+    "stackOwner": "Elastic"
+  }
+}

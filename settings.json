@@ -1,0 +1,9 @@
+{
+  "connectorId": "elasticsearch-search-connector",
+  "environment": "your-environment-id",
+  "apiDefinition": "apiDefinition.swagger.json",
+  "apiProperties": "apiProperties.json",
+  "icon": "icon.png",
+  "powerAppsUrl": "https://make.powerapps.com",
+  "powerAppsApiVersion": "2016-11-01"
+}

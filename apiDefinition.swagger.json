@@ -1,0 +1,396 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "Elasticsearch Search Connector",
+    "description": "Custom connector for Elasticsearch 9.x search API supporting keyword, vector, and hybrid search capabilities with filters and sorting",
+    "version": "1.0.0",
+    "contact": {
+      "name": "Elasticsearch Connector Support",
+      "email": "support@elastic.co"
+    }
+  },
+  "host": "microsoft-build-search-demo-c81fea.es.eastus.azure.elastic.cloud",
+  "basePath": "/",
+  "schemes": [
+    "https"
+  ],
+  "consumes": [
+    "application/json"
+  ],
+  "produces": [
+    "application/json"
+  ],
+  "paths": {
+    "/{index}/_search": {
+      "post": {
+        "summary": "Search Elasticsearch Index",
+        "description": "Perform keyword (BM25), vector, or hybrid search on an Elasticsearch index with support for filters, sorting, and pagination",
+        "operationId": "SearchIndex",
+        "parameters": [
+          {
+            "name": "index",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "description": "Name of the Elasticsearch index to search (e.g., 'products', 'documents')",
+            "x-ms-summary": "Index Name"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/SearchRequest"
+            },
+            "description": "Search query parameters"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Search completed successfully",
+            "schema": {
+              "$ref": "#/definitions/SearchResponse"
+            }
+          },
+          "400": {
+            "description": "Bad Request - Invalid query syntax"
+          },
+          "401": {
+            "description": "Unauthorized - Invalid API key"
+          },
+          "404": {
+            "description": "Index not found"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "SearchRequest": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "object",
+          "description": "Elasticsearch query DSL object",
+          "x-ms-summary": "Query"
+        },
+        "size": {
+          "type": "integer",
+          "description": "Number of results to return (default: 10, max: 10000)",
+          "default": 10,
+          "x-ms-summary": "Result Size"
+        },
+        "from": {
+          "type": "integer",
+          "description": "Starting offset for pagination (default: 0)",
+          "default": 0,
+          "x-ms-summary": "From"
+        },
+        "sort": {
+          "type": "array",
+          "description": "Array of sort objects to define result ordering",
+          "items": {
+            "type": "object"
+          },
+          "x-ms-summary": "Sort"
+        },
+        "_source": {
+          "description": "Fields to include/exclude in results (true, false, or array of field names)",
+          "x-ms-summary": "Source Fields"
+        },
+        "track_total_hits": {
+          "description": "Track total hits accurately (true/false or number)",
+          "x-ms-summary": "Track Total Hits"
+        }
+      }
+    },
+    "KeywordSearchRequest": {
+      "type": "object",
+      "required": [
+        "query_string",
+        "fields"
+      ],
+      "properties": {
+        "query_string": {
+          "type": "string",
+          "description": "Search query text",
+          "x-ms-summary": "Query Text"
+        },
+        "fields": {
+          "type": "array",
+          "description": "Fields to search in (e.g., ['title', 'description'])",
+          "items": {
+            "type": "string"
+          },
+          "x-ms-summary": "Search Fields"
+        },
+        "filters": {
+          "type": "object",
+          "description": "Filter conditions (Elasticsearch query DSL)",
+          "x-ms-summary": "Filters"
+        },
+        "size": {
+          "type": "integer",
+          "description": "Number of results to return",
+          "default": 10,
+          "x-ms-summary": "Result Size"
+        },
+        "from": {
+          "type": "integer",
+          "description": "Starting offset for pagination",
+          "default": 0,
+          "x-ms-summary": "From"
+        },
+        "sort": {
+          "type": "array",
+          "description": "Sort configuration",
+          "items": {
+            "type": "object"
+          },
+          "x-ms-summary": "Sort"
+        },
+        "highlight": {
+          "type": "boolean",
+          "description": "Enable result highlighting",
+          "default": false,
+          "x-ms-summary": "Enable Highlight"
+        },
+        "highlight_fields": {
+          "type": "array",
+          "description": "Fields to highlight",
+          "items": {
+            "type": "string"
+          },
+          "x-ms-summary": "Highlight Fields"
+        }
+      }
+    },
+    "VectorSearchRequest": {
+      "type": "object",
+      "required": [
+        "field",
+        "query_vector",
+        "k"
+      ],
+      "properties": {
+        "field": {
+          "type": "string",
+          "description": "Name of the vector field to search",
+          "x-ms-summary": "Vector Field"
+        },
+        "query_vector": {
+          "type": "array",
+          "description": "Query vector (array of floats representing embeddings)",
+          "items": {
+            "type": "number"
+          },
+          "x-ms-summary": "Query Vector"
+        },
+        "k": {
+          "type": "integer",
+          "description": "Number of nearest neighbors to return",
+          "default": 10,
+          "x-ms-summary": "K (Neighbors)"
+        },
+        "num_candidates": {
+          "type": "integer",
+          "description": "Number of candidates to consider (higher = more accurate but slower)",
+          "default": 100,
+          "x-ms-summary": "Number of Candidates"
+        },
+        "filters": {
+          "type": "object",
+          "description": "Pre-filters to apply before vector search",
+          "x-ms-summary": "Filters"
+        },
+        "similarity": {
+          "type": "number",
+          "description": "Minimum similarity score threshold",
+          "x-ms-summary": "Similarity Threshold"
+        }
+      }
+    },
+    "HybridSearchRequest": {
+      "type": "object",
+      "required": [
+        "keyword_query",
+        "keyword_fields",
+        "vector_field",
+        "query_vector"
+      ],
+      "properties": {
+        "keyword_query": {
+          "type": "string",
+          "description": "Text query for keyword search",
+          "x-ms-summary": "Keyword Query"
+        },
+        "keyword_fields": {
+          "type": "array",
+          "description": "Fields for keyword search",
+          "items": {
+            "type": "string"
+          },
+          "x-ms-summary": "Keyword Fields"
+        },
+        "vector_field": {
+          "type": "string",
+          "description": "Vector field name for semantic search",
+          "x-ms-summary": "Vector Field"
+        },
+        "query_vector": {
+          "type": "array",
+          "description": "Query vector for semantic search",
+          "items": {
+            "type": "number"
+          },
+          "x-ms-summary": "Query Vector"
+        },
+        "keyword_weight": {
+          "type": "number",
+          "description": "Weight for keyword results (0.0-1.0, default: 0.5)",
+          "default": 0.5,
+          "x-ms-summary": "Keyword Weight"
+        },
+        "vector_weight": {
+          "type": "number",
+          "description": "Weight for vector results (0.0-1.0, default: 0.5)",
+          "default": 0.5,
+          "x-ms-summary": "Vector Weight"
+        },
+        "k": {
+          "type": "integer",
+          "description": "Number of results to return",
+          "default": 10,
+          "x-ms-summary": "Result Count"
+        },
+        "filters": {
+          "type": "object",
+          "description": "Filters to apply to both searches",
+          "x-ms-summary": "Filters"
+        },
+        "sort": {
+          "type": "array",
+          "description": "Sort configuration",
+          "items": {
+            "type": "object"
+          },
+          "x-ms-summary": "Sort"
+        }
+      }
+    },
+    "SearchResponse": {
+      "type": "object",
+      "properties": {
+        "took": {
+          "type": "integer",
+          "description": "Time in milliseconds it took to execute the search",
+          "x-ms-summary": "Execution Time (ms)"
+        },
+        "timed_out": {
+          "type": "boolean",
+          "description": "Whether the search timed out",
+          "x-ms-summary": "Timed Out"
+        },
+        "_shards": {
+          "type": "object",
+          "description": "Shard execution information",
+          "x-ms-summary": "Shard Info"
+        },
+        "hits": {
+          "type": "object",
+          "properties": {
+            "total": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "integer",
+                  "description": "Total number of matching documents",
+                  "x-ms-summary": "Total Hits"
+                },
+                "relation": {
+                  "type": "string",
+                  "description": "Accuracy of total hits count",
+                  "x-ms-summary": "Relation"
+                }
+              }
+            },
+            "max_score": {
+              "type": "number",
+              "description": "Maximum relevance score",
+              "x-ms-summary": "Max Score"
+            },
+            "hits": {
+              "type": "array",
+              "description": "Array of matching documents",
+              "items": {
+                "$ref": "#/definitions/Hit"
+              },
+              "x-ms-summary": "Results"
+            }
+          },
+          "x-ms-summary": "Hits"
+        }
+      }
+    },
+    "Hit": {
+      "type": "object",
+      "properties": {
+        "_index": {
+          "type": "string",
+          "description": "Index name",
+          "x-ms-summary": "Index"
+        },
+        "_id": {
+          "type": "string",
+          "description": "Document ID",
+          "x-ms-summary": "Document ID"
+        },
+        "_score": {
+          "type": "number",
+          "description": "Relevance score",
+          "x-ms-summary": "Score"
+        },
+        "_source": {
+          "type": "object",
+          "description": "Document source fields",
+          "x-ms-summary": "Source"
+        },
+        "highlight": {
+          "type": "object",
+          "description": "Highlighted snippets",
+          "x-ms-summary": "Highlights"
+        }
+      }
+    }
+  },
+  "securityDefinitions": {
+    "api_key": {
+      "type": "apiKey",
+      "name": "Authorization",
+      "in": "header",
+      "description": "Elasticsearch API Key authentication. Format: ApiKey <your-api-key>"
+    }
+  },
+  "security": [
+    {
+      "api_key": []
+    }
+  ],
+  "x-ms-connector-metadata": [
+    {
+      "propertyName": "Website",
+      "propertyValue": "https://www.elastic.co/"
+    },
+    {
+      "propertyName": "Privacy policy",
+      "propertyValue": "https://www.elastic.co/legal/privacy-statement"
+    },
+    {
+      "propertyName": "Categories",
+      "propertyValue": "Data;Search"
+    }
+  ]
+}
